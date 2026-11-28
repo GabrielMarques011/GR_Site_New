@@ -2,17 +2,14 @@
 
 import { useRouter } from "next/navigation";
 
-import type { PickerProduct } from "./product-picker";
+import type { PickerInsumo } from "./insumo-picker";
 import { PurchaseForm } from "./purchase-form";
-import type { Category } from "@/types/domain";
 
 export function NewPurchaseClient({
-  products,
-  categories,
+  insumos,
   suppliers,
 }: {
-  products: PickerProduct[];
-  categories: Category[];
+  insumos: PickerInsumo[];
   suppliers: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -20,8 +17,7 @@ export function NewPurchaseClient({
   return (
     <PurchaseForm
       mode="create"
-      products={products}
-      categories={categories}
+      insumos={insumos}
       suppliers={suppliers}
       onSaved={(purchaseId) => {
         router.push(`/administracao/compras/${purchaseId}`);

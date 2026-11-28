@@ -5,31 +5,31 @@ import { Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Category } from "@/types/domain";
 
-import { QuickCreateProductModal } from "./quick-create-product-modal";
+import { QuickCreateInsumoModal } from "./quick-create-insumo-modal";
 
-export interface PickerProduct {
+export interface PickerInsumo {
   id: string;
   name: string;
-  stock_quantity: number | null;
+  category: string | null;
+  unit: string;
+  is_package_default: boolean;
+  units_per_package_default: number | null;
 }
 
 /** Lista filtrável simples (sem biblioteca de combobox no projeto) — o
- * catálogo é pequeno o bastante (dezenas de produtos) pra filtrar no
- * cliente sem busca no servidor. */
-export function ProductPicker({
-  products,
-  categories,
+ * catálogo de insumos é pequeno o bastante pra filtrar no cliente sem busca
+ * no servidor. Mesmo padrão de `ProductPicker` (que esta substitui). */
+export function InsumoPicker({
+  insumos,
   value,
   onSelect,
-  onProductCreated,
+  onInsumoCreated,
 }: {
-  products: PickerProduct[];
-  categories: Category[];
-  value: { productId: string; productName: string } | null;
-  onSelect: (product: { productId: string; productName: string }) => void;
-  onProductCreated: (product: PickerProduct) => void;
+  insumos: PickerInsumo[];
+  value: { insumoId: string; insumoName: string } | null;
+  onSelect: (insumo: PickerInsumo) => void;
+  onInsumoCreated: (insumo: PickerInsumo) => void;
 }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -37,11 +37,15 @@ export function ProductPicker({
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return products.slice(0, 20);
-    return products
-      .filter((product) => product.name.toLowerCase().includes(term))
+    if (!term) return insumos.slice(0, 20);
+    return insumos
+      .filter(
+        (insumo) =>
+          insumo.name.toLowerCase().includes(term) ||
+          (insumo.category ?? "").toLowerCase().includes(term),
+      )
       .slice(0, 20);
-  }, [products, query]);
+  }, [insumos, query]);
 
   return (
     <div className="relative">
@@ -49,13 +53,13 @@ export function ProductPicker({
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
           <Input
-            value={open ? query : (value?.productName ?? query)}
+            value={open ? query : (value?.insumoName ?? query)}
             onChange={(event) => {
               setQuery(event.target.value);
               setOpen(true);
             }}
             onFocus={() => setOpen(true)}
-            placeholder="Buscar produto..."
+            placeholder="Buscar insumo..."
             className="pl-9"
           />
         </div>
@@ -64,7 +68,7 @@ export function ProductPicker({
           variant="outline"
           size="sm"
           onClick={() => setCreateOpen(true)}
-          aria-label="Criar produto novo"
+          aria-label="Criar insumo novo"
         >
           <Plus className="size-4" />
         </Button>
@@ -74,26 +78,23 @@ export function ProductPicker({
         <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-ink-100 bg-white py-1 shadow-lg shadow-ink-900/10">
           {filtered.length === 0 ? (
             <p className="px-3 py-2 text-sm text-ink-500">
-              Nenhum produto encontrado.
+              Nenhum insumo encontrado.
             </p>
           ) : (
-            filtered.map((product) => (
+            filtered.map((insumo) => (
               <button
-                key={product.id}
+                key={insumo.id}
                 type="button"
                 onClick={() => {
-                  onSelect({
-                    productId: product.id,
-                    productName: product.name,
-                  });
+                  onSelect(insumo);
                   setQuery("");
                   setOpen(false);
                 }}
                 className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-lilac-50"
               >
-                <span className="text-ink-900">{product.name}</span>
+                <span className="text-ink-900">{insumo.name}</span>
                 <span className="shrink-0 text-xs text-ink-500">
-                  Estoque: {product.stock_quantity ?? 0}
+                  {insumo.category || insumo.unit}
                 </span>
               </button>
             ))
@@ -106,7 +107,7 @@ export function ProductPicker({
             }}
             className="flex w-full items-center gap-2 border-t border-ink-100 px-3 py-2 text-left text-sm font-medium text-lilac-700 hover:bg-lilac-50"
           >
-            <Plus className="size-3.5" /> Criar produto novo
+            <Plus className="size-3.5" /> Criar insumo novo
           </button>
         </div>
       )}
@@ -119,17 +120,12 @@ export function ProductPicker({
         />
       )}
 
-      <QuickCreateProductModal
+      <QuickCreateInsumoModal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        categories={categories}
         onCreated={(created) => {
-          onProductCreated({
-            id: created.productId,
-            name: created.name,
-            stock_quantity: 0,
-          });
-          onSelect({ productId: created.productId, productName: created.name });
+          onInsumoCreated(created);
+          onSelect(created);
           setCreateOpen(false);
         }}
       />

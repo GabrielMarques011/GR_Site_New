@@ -176,11 +176,22 @@ export type OrderChargeLogRow = {
   created_at: string;
 };
 
+/** Item de uma compra de INSUMO (migration 0012) — o que a RPC
+ * `create_material_purchase`/`update_material_purchase` espera em
+ * `p_items` a partir de agora. `quantity` é sempre o total de unidades
+ * adquiridas (já calculado no cliente: `package_count *
+ * units_per_package` quando `is_package`); `total_paid` é o valor total
+ * pago pela linha — o custo unitário é sempre calculado no banco
+ * (`total_paid / quantity`), nunca digitado. */
 export type MaterialPurchaseItemInput = {
-  product_id: string;
-  product_name: string;
+  insumo_id: string;
+  insumo_name: string;
+  category: string | null;
+  is_package: boolean;
+  units_per_package: number | null;
+  package_count: number | null;
   quantity: number;
-  unit_price: number;
+  total_paid: number;
 };
 
 export type SupplierRow = {
@@ -206,11 +217,35 @@ export type MaterialPurchaseRow = {
   updated_at: string;
 };
 
+export type InsumoRow = {
+  id: string;
+  name: string;
+  category: string | null;
+  unit: string;
+  is_package_default: boolean;
+  units_per_package_default: number | null;
+  description: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type MaterialPurchaseItemRow = {
   id: string;
   purchase_id: string;
+  /** Campos "legados" (compras feitas antes da migration 0012, ligadas a um
+   * produto) — `null` em todo item novo. Nunca reescritos: preservam o
+   * histórico exatamente como foi gravado na época. */
   product_id: string | null;
-  product_name_snapshot: string;
+  product_name_snapshot: string | null;
+  /** Campos da compra de insumo (migration 0012) — `null` só nos itens
+   * legados acima. */
+  insumo_id: string | null;
+  insumo_name_snapshot: string | null;
+  category_snapshot: string | null;
+  is_package: boolean | null;
+  units_per_package: number | null;
+  package_count: number | null;
   quantity: number;
   unit_price: number;
   subtotal: number;
@@ -401,12 +436,17 @@ export type Database = {
         Row: MaterialPurchaseItemRow;
         Insert: Partial<MaterialPurchaseItemRow> & {
           purchase_id: string;
-          product_name_snapshot: string;
           quantity: number;
           unit_price: number;
           subtotal: number;
         };
         Update: Partial<MaterialPurchaseItemRow>;
+        Relationships: [];
+      };
+      insumos: {
+        Row: InsumoRow;
+        Insert: Partial<InsumoRow> & { name: string };
+        Update: Partial<InsumoRow>;
         Relationships: [];
       };
       stock_movements: {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Boxes,
   History,
   LayoutDashboard,
   ListTree,
@@ -33,6 +34,7 @@ const NAV_ITEMS = [
     label: "Produtos Loja",
     icon: Store,
   },
+  { href: "/administracao/insumos", label: "Insumos", icon: Boxes },
   {
     href: "/administracao/compras",
     label: "Compra de Materiais",

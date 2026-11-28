@@ -7,8 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PurchaseDetail } from "@/features/administration/purchases/purchase-detail";
 import { getAdminProfiles } from "@/services/admin-profiles";
 import { getMaterialPurchaseById } from "@/services/material-purchases";
-import { getAdminCategories } from "@/services/categories";
-import { getAdminProducts } from "@/services/products";
+import { getActiveInsumos } from "@/services/insumos";
 import { getReceiptSignedUrl } from "@/services/purchase-receipts";
 import { getSuppliers } from "@/services/suppliers";
 
@@ -24,16 +23,14 @@ export default async function AdminCompraDetailPage({
 
   if (!purchase) notFound();
 
-  const [products, categories, suppliers, admins, receiptUrl] =
-    await Promise.all([
-      getAdminProducts(),
-      getAdminCategories(),
-      getSuppliers(),
-      getAdminProfiles(),
-      purchase.receipt_path
-        ? getReceiptSignedUrl(purchase.receipt_path)
-        : Promise.resolve(null),
-    ]);
+  const [insumos, suppliers, admins, receiptUrl] = await Promise.all([
+    getActiveInsumos(),
+    getSuppliers(),
+    getAdminProfiles(),
+    purchase.receipt_path
+      ? getReceiptSignedUrl(purchase.receipt_path)
+      : Promise.resolve(null),
+  ]);
 
   const administratorName =
     admins.find((a) => a.userId === purchase.administrator_id)?.name ?? null;
@@ -52,12 +49,14 @@ export default async function AdminCompraDetailPage({
           purchase={purchase}
           receiptUrl={receiptUrl}
           administratorName={administratorName}
-          products={products.map((p) => ({
-            id: p.id,
-            name: p.name,
-            stock_quantity: p.stock_quantity,
+          insumos={insumos.map((i) => ({
+            id: i.id,
+            name: i.name,
+            category: i.category,
+            unit: i.unit,
+            is_package_default: i.is_package_default,
+            units_per_package_default: i.units_per_package_default,
           }))}
-          categories={categories}
           suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
         />
       </div>

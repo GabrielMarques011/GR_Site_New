@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Pencil, Undo2 } from "lucide-react";
@@ -8,10 +9,10 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/currency";
-import type { Category, MaterialPurchaseWithItems } from "@/types/domain";
+import type { MaterialPurchaseWithItems } from "@/types/domain";
 
 import { cancelPurchaseAction } from "./actions";
-import type { PickerProduct } from "./product-picker";
+import type { PickerInsumo } from "./insumo-picker";
 import { PurchaseForm } from "./purchase-form";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -19,19 +20,25 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
 });
 
+function formatUnitCost(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  if (Math.abs(rounded - value) < 0.001) {
+    return formatCurrency(value);
+  }
+  return `R$ ${value.toFixed(4)}`;
+}
+
 export function PurchaseDetail({
   purchase,
   receiptUrl,
   administratorName,
-  products,
-  categories,
+  insumos,
   suppliers,
 }: {
   purchase: MaterialPurchaseWithItems;
   receiptUrl: string | null;
   administratorName: string | null;
-  products: PickerProduct[];
-  categories: Category[];
+  insumos: PickerInsumo[];
   suppliers: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -42,7 +49,7 @@ export function PurchaseDetail({
   function handleCancelPurchase() {
     if (
       !confirm(
-        "Tem certeza que deseja cancelar (estornar) esta compra? O estoque dos produtos será revertido.",
+        "Tem certeza que deseja cancelar esta compra? Ela deixa de contar no histórico de custos deste insumo.",
       )
     ) {
       return;
@@ -64,8 +71,7 @@ export function PurchaseDetail({
         <PurchaseForm
           mode="edit"
           purchase={purchase}
-          products={products}
-          categories={categories}
+          insumos={insumos}
           suppliers={suppliers}
           onSaved={() => {
             setEditing(false);
@@ -122,7 +128,7 @@ export function PurchaseDetail({
                 onClick={handleCancelPurchase}
                 isLoading={pending}
               >
-                <Undo2 className="size-3.5" /> Cancelar / estornar
+                <Undo2 className="size-3.5" /> Cancelar compra
               </Button>
             </div>
           )}
@@ -135,10 +141,27 @@ export function PurchaseDetail({
               className="flex items-center justify-between gap-4"
             >
               <span className="text-ink-700">
-                {item.quantity}x {item.product_name_snapshot}
+                {item.insumo_id ? (
+                  <>
+                    {item.is_package
+                      ? `${item.package_count} pacote(s) × ${item.units_per_package} (${item.quantity} un.)`
+                      : `${item.quantity}x`}{" "}
+                    <Link
+                      href={`/administracao/insumos/${item.insumo_id}`}
+                      className="font-medium hover:text-lilac-700 hover:underline"
+                    >
+                      {item.insumo_name_snapshot}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    {item.quantity}x {item.product_name_snapshot}{" "}
+                    <Badge variant="neutral">registro antigo</Badge>
+                  </>
+                )}
               </span>
               <span className="text-ink-500">
-                {formatCurrency(item.unit_price)} un. ·{" "}
+                {formatUnitCost(item.unit_price)} un. ·{" "}
                 <span className="font-medium text-ink-900">
                   {formatCurrency(item.subtotal)}
                 </span>

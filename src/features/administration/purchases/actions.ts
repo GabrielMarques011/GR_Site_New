@@ -5,9 +5,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import {
   materialPurchaseSchema,
-  quickProductSchema,
+  quickInsumoSchema,
 } from "@/lib/validations/purchase";
 import { logAuditEvent } from "@/services/audit";
+import { createInsumo } from "@/services/insumos";
 import {
   cancelMaterialPurchase,
   createMaterialPurchase,
@@ -18,11 +19,10 @@ import {
   ReceiptValidationError,
   uploadPurchaseReceipt,
 } from "@/services/purchase-receipts";
-import { createProduct } from "@/services/products";
-import { slugify } from "@/lib/utils/slugify";
 
 function revalidatePurchasePaths(id?: string) {
   revalidatePath("/administracao/compras");
+  revalidatePath("/administracao/insumos");
   if (id) revalidatePath(`/administracao/compras/${id}`);
 }
 
@@ -79,10 +79,14 @@ export async function createPurchaseAction(
       supplierId: parsed.data.supplier_id,
       supplierName: parsed.data.supplier_name,
       items: parsed.data.items.map((item) => ({
-        product_id: item.product_id,
-        product_name: item.product_name,
+        insumo_id: item.insumo_id,
+        insumo_name: item.insumo_name,
+        category: item.category || null,
+        is_package: item.is_package,
+        units_per_package: item.units_per_package,
+        package_count: item.package_count,
         quantity: item.quantity,
-        unit_price: item.unit_price,
+        total_paid: item.total_paid,
       })),
       receiptPath: null,
       administratorId: user?.id ?? null,
@@ -100,8 +104,8 @@ export async function createPurchaseAction(
       const path = await uploadPurchaseReceipt(purchaseId, receiptFile);
       await updatePurchaseReceiptPath(purchaseId, path);
     } catch (error) {
-      // A compra já foi registrada e o estoque já foi atualizado — não
-      // desfaz nada por causa do comprovante, só avisa que ele não anexou.
+      // A compra já foi registrada — não desfaz nada por causa do
+      // comprovante, só avisa que ele não anexou.
       const message =
         error instanceof ReceiptValidationError
           ? error.message
@@ -154,10 +158,14 @@ export async function updatePurchaseAction(
       supplierId: parsed.data.supplier_id,
       supplierName: parsed.data.supplier_name,
       items: parsed.data.items.map((item) => ({
-        product_id: item.product_id,
-        product_name: item.product_name,
+        insumo_id: item.insumo_id,
+        insumo_name: item.insumo_name,
+        category: item.category || null,
+        is_package: item.is_package,
+        units_per_package: item.units_per_package,
+        package_count: item.package_count,
         quantity: item.quantity,
-        unit_price: item.unit_price,
+        total_paid: item.total_paid,
       })),
       receiptPath: null,
     });
@@ -207,7 +215,7 @@ export async function cancelPurchaseAction(
   } catch (error) {
     return {
       error:
-        error instanceof Error ? error.message : "Falha ao estornar compra.",
+        error instanceof Error ? error.message : "Falha ao cancelar compra.",
     };
   }
 
@@ -216,22 +224,30 @@ export async function cancelPurchaseAction(
   return { error: null };
 }
 
-export interface QuickProductState {
+export interface QuickInsumoState {
   error: string | null;
   fieldErrors?: Record<string, string>;
-  success?: { productId: string; name: string };
+  success?: {
+    id: string;
+    name: string;
+    category: string | null;
+    unit: string;
+    is_package_default: boolean;
+    units_per_package_default: number | null;
+  };
 }
 
-export async function createQuickProductAction(
-  _prevState: QuickProductState,
+export async function createQuickInsumoAction(
+  _prevState: QuickInsumoState,
   formData: FormData,
-): Promise<QuickProductState> {
-  const name = String(formData.get("name") ?? "");
-  const parsed = quickProductSchema.safeParse({
-    name,
-    slug: formData.get("slug") || slugify(name),
-    price: formData.get("price"),
-    category_id: formData.get("category_id") || null,
+): Promise<QuickInsumoState> {
+  const parsed = quickInsumoSchema.safeParse({
+    name: formData.get("name"),
+    category: formData.get("category"),
+    unit: formData.get("unit"),
+    is_package_default: formData.get("is_package_default") === "on",
+    units_per_package_default:
+      formData.get("units_per_package_default") || null,
   });
 
   if (!parsed.success) {
@@ -247,36 +263,36 @@ export async function createQuickProductAction(
   }
 
   try {
-    const productId = await createProduct({
+    const id = await createInsumo({
       name: parsed.data.name,
-      slug: parsed.data.slug,
+      category: parsed.data.category || "",
+      unit: parsed.data.unit,
+      is_package_default: parsed.data.is_package_default,
+      units_per_package_default: parsed.data.units_per_package_default,
       description: "",
-      category_id: parsed.data.category_id,
-      campaign_id: null,
-      price: parsed.data.price,
-      promotional_price: null,
-      promotion_start: null,
-      promotion_end: null,
-      sku: "",
-      stock_quantity: 0,
-      featured: false,
-      // Nasce inativo de propósito: criado rápido, sem foto/descrição —
-      // fica visível pra clientes só quando a admin revisar e ativar pela
-      // tela de Produtos (o estoque já entra correto independente disso).
-      active: false,
-      display_order: 0,
+      active: true,
     });
 
-    await logAuditEvent("product.create", "products", productId, {
+    await logAuditEvent("insumo.create", "insumos", id, {
       name: parsed.data.name,
       source: "purchase_quick_create",
     });
     revalidatePurchasePaths();
 
-    return { error: null, success: { productId, name: parsed.data.name } };
+    return {
+      error: null,
+      success: {
+        id,
+        name: parsed.data.name,
+        category: parsed.data.category || null,
+        unit: parsed.data.unit,
+        is_package_default: parsed.data.is_package_default,
+        units_per_package_default: parsed.data.units_per_package_default,
+      },
+    };
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : "Falha ao criar produto.",
+      error: error instanceof Error ? error.message : "Falha ao criar insumo.",
     };
   }
 }

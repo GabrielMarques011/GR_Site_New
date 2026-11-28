@@ -26,8 +26,9 @@
 | `customers`, `customer_sessions`, `customer_recovery_codes`, `customer_benefits`, `whatsapp_message_templates`, `whatsapp_message_logs` | Criadas pela migration `0004_customers.sql` — **aplicada** no Supabase; ver detalhes abaixo. `customer_recovery_codes` segue existindo mas sem uso desde a migration `0007_phone_login.sql` |
 | `order_charge_logs`                                                                                                                     | Criada pela migration `0008_order_payments.sql` — **aplicada** no Supabase; ver detalhes abaixo                                                                                             |
 | `suppliers`, `material_purchases`, `material_purchase_items`, `stock_movements`                                                         | Criadas pela migration `0009_material_purchases.sql` — **aplicada** no Supabase; ver detalhes abaixo                                                                                        |
-| `product_options`                                                                                                                       | Criada pela migration `0010_product_options.sql` — ver detalhes abaixo                                                                                                                      |
-| `products.kind`, `categories.kind`                                                                                                      | Colunas adicionadas pela migration `0011_store_module.sql` — ver detalhes abaixo                                                                                                            |
+| `product_options`                                                                                                                       | Criada pela migration `0010_product_options.sql` — **aplicada** no Supabase; ver detalhes abaixo                                                                                            |
+| `products.kind`, `categories.kind`                                                                                                      | Colunas adicionadas pela migration `0011_store_module.sql` — **aplicada** no Supabase; ver detalhes abaixo                                                                                  |
+| `insumos`                                                                                                                               | Criada pela migration `0012_insumos.sql` — ver detalhes abaixo                                                                                                                              |
 
 Campos de `products`: `id`, `category_id`, `campaign_id` (adicionado pela
 migration `0003_seasonal_campaigns.sql`), `kind` (adicionado pela migration
@@ -224,8 +225,30 @@ temas fixos, que só podem ser desativados, nunca excluídos), `display_order`,
   existente `product_options.quantity` passa a também significar "quantas
   unidades-base esse pacote consome" (ex: pacote de 10 folhas consome 10 do
   estoque de folhas do produto principal) — estoque independente por opção
-  fica fora de escopo. **Status: proposta, ainda não confirmada como
-  aplicada.**
+  fica fora de escopo. **Status: aplicada no Supabase.**
+- `0012_insumos.sql` — troca a referência usada pela tela de Compra de
+  Materiais: em vez de produtos cadastrados, passa a referenciar **insumos**
+  (matéria-prima/material usado na fabricação dos personalizados — caneca em
+  branco, papel fotográfico, tinta etc.), um cadastro novo e independente
+  (`insumos`: nome, categoria livre, unidade de medida, indicação de pacote
+  padrão, descrição, ativo). `material_purchase_items` ganha `insumo_id` e
+  os campos de pacote (`is_package`, `units_per_package`, `package_count`,
+  snapshots de nome/categoria) **ao lado** das colunas antigas de produto
+  (`product_id`, `product_name_snapshot`), que continuam existindo e
+  congeladas — compras antigas (ligadas a produto) não mudam em nada; só
+  compras novas passam a usar insumo. `unit_price` tem a precisão alargada
+  de `numeric(10,2)` para `numeric(14,6)` (alargamento nunca perde dado já
+  gravado) — o custo unitário é sempre **calculado** (`valor total pago ÷
+quantidade total adquirida`), nunca digitado, e guardado sem arredondar
+  prematuramente (o pedido quer, por exemplo, R$0,2998/folha guardado assim,
+  exibindo R$0,30 arredondado só na tela). Mudança de comportamento
+  importante, por pedido explícito: as três funções
+  (`create_material_purchase()`, `update_material_purchase()`,
+  `cancel_material_purchase()`) deixam de tocar em
+  `products.stock_quantity`/`stock_movements` — comprar um insumo nunca mais
+  altera o estoque de nenhum produto (reabastecer um produto da Loja passa a
+  ser uma edição manual do campo "Estoque" na tela do produto). **Status:
+  proposta, ainda não confirmada como aplicada.**
 
 Campos de `customers`: `id`, `full_name`, `phone`, `phone_normalized`
 (E.164, único), `birth_date`, `zip_code`, `street`, `number`, `complement`,

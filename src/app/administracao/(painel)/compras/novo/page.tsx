@@ -4,16 +4,14 @@ import { ArrowLeft } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { NewPurchaseClient } from "@/features/administration/purchases/new-purchase-client";
-import { getAdminCategories } from "@/services/categories";
-import { getAdminProducts } from "@/services/products";
+import { getActiveInsumos } from "@/services/insumos";
 import { getSuppliers } from "@/services/suppliers";
 
 export const metadata: Metadata = { title: "Nova Compra" };
 
 export default async function AdminNovaCompraPage() {
-  const [products, categories, suppliers] = await Promise.all([
-    getAdminProducts(),
-    getAdminCategories(),
+  const [insumos, suppliers] = await Promise.all([
+    getActiveInsumos(),
     getSuppliers(),
   ]);
 
@@ -30,18 +28,20 @@ export default async function AdminNovaCompraPage() {
         Nova compra de materiais
       </h1>
       <p className="mt-1 text-sm text-ink-500">
-        Registre os produtos adquiridos — o estoque de cada um é atualizado
+        Registre os insumos adquiridos — o custo unitário é calculado
         automaticamente ao salvar.
       </p>
 
       <div className="mt-6 max-w-3xl rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
         <NewPurchaseClient
-          products={products.map((p) => ({
-            id: p.id,
-            name: p.name,
-            stock_quantity: p.stock_quantity,
+          insumos={insumos.map((i) => ({
+            id: i.id,
+            name: i.name,
+            category: i.category,
+            unit: i.unit,
+            is_package_default: i.is_package_default,
+            units_per_package_default: i.units_per_package_default,
           }))}
-          categories={categories}
           suppliers={suppliers.map((s) => ({ id: s.id, name: s.name }))}
         />
       </div>

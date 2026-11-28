@@ -4,6 +4,7 @@ import type {
   CustomerBenefitStatus,
   CustomerRow,
   CustomerWithBirthdayRow,
+  InsumoRow,
   MaterialPurchaseItemInput,
   MaterialPurchaseItemRow,
   MaterialPurchaseRow,
@@ -53,9 +54,31 @@ export type Supplier = SupplierRow;
 export type MaterialPurchase = MaterialPurchaseRow;
 export type MaterialPurchaseItem = MaterialPurchaseItemRow;
 export type StockMovement = StockMovementRow;
+export type Insumo = InsumoRow;
 
 export interface MaterialPurchaseWithItems extends MaterialPurchase {
   items: MaterialPurchaseItem[];
+}
+
+/** Uma compra, enriquecida com os dados calculados de variação de preço em
+ * relação à compra anterior do mesmo insumo — usado na tela de histórico do
+ * insumo (`/administracao/insumos/[id]`). */
+export interface InsumoPurchaseHistoryEntry {
+  purchaseId: string;
+  itemId: string;
+  createdAt: string;
+  supplierName: string;
+  status: MaterialPurchaseStatus;
+  isPackage: boolean;
+  unitsPerPackage: number | null;
+  packageCount: number | null;
+  quantity: number;
+  totalPaid: number;
+  unitCost: number;
+  /** `null` quando não há compra anterior (ativa) do mesmo insumo para comparar. */
+  previousUnitCost: number | null;
+  priceDiff: number | null;
+  priceChangePercent: number | null;
 }
 
 export type Category = CategoryRow;

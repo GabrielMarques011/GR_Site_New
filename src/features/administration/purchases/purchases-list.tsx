@@ -55,7 +55,7 @@ export function PurchasesList({
                 )}
               </div>
               <p className="mt-1 text-sm text-ink-500">
-                {itemCounts.get(purchase.id) ?? 0} produto(s) ·{" "}
+                {itemCounts.get(purchase.id) ?? 0} item(ns) ·{" "}
                 {dateFormatter.format(new Date(purchase.created_at))}
                 {purchase.administrator_id &&
                   adminNames.get(purchase.administrator_id) &&

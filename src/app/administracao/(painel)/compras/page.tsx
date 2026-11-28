@@ -78,8 +78,8 @@ export default async function AdminComprasPage({ searchParams }: PageProps) {
             Compra de Materiais
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            Registre compras de materiais, com atualização automática do estoque
-            dos produtos.
+            Registre compras de insumos, com cálculo automático do custo
+            unitário e histórico de preço por insumo.
           </p>
         </div>
         <Link
@@ -114,9 +114,10 @@ export default async function AdminComprasPage({ searchParams }: PageProps) {
       <div className="mt-4">
         {loadError ? (
           <Alert variant="danger">
-            Não foi possível carregar as compras ({loadError}). Se a migration{" "}
-            <code>0009_material_purchases.sql</code> ainda não foi aplicada no
-            Supabase, é por isso — peça para aplicá-la e recarregue a página.
+            Não foi possível carregar as compras ({loadError}). Se as migrations{" "}
+            <code>0009_material_purchases.sql</code> e{" "}
+            <code>0012_insumos.sql</code> ainda não foram aplicadas no Supabase,
+            é por isso — peça para aplicá-las e recarregue a página.
           </Alert>
         ) : (
           <PurchasesList

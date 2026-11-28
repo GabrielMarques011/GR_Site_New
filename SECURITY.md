@@ -130,6 +130,13 @@ Tela `/administracao/pagamentos` — mesmo desenho de permissão de `orders`:
 
 ## Compra de Materiais (migration `0009_material_purchases.sql`)
 
+> **Atualizado pela migration `0012_insumos.sql`**: os pontos sobre
+> atualização de estoque abaixo descrevem o desenho ORIGINAL desta tela
+> (quando ela referenciava produtos) e continuam valendo só para compras
+> já registradas antes da mudança. A partir da migration 0012, comprar um
+> insumo nunca mais toca em `products`/`stock_movements` — ver a seção
+> "Insumos" mais abaixo.
+
 Tela `/administracao/compras` — 100% administrativo, sem nenhum acesso
 público em nenhuma das 4 tabelas (`suppliers`, `material_purchases`,
 `material_purchase_items`, `stock_movements`), todas `for all ... using
@@ -173,6 +180,38 @@ público em nenhuma das 4 tabelas (`suppliers`, `material_purchases`,
   visível para clientes depois que a administradora revisar fotos/descrição
   e ativar pela tela de Produtos normal (nenhuma mudança no fluxo de
   publicação de produtos já existente).
+
+## Insumos (migration `0012_insumos.sql`)
+
+- **`insumos` sem leitura pública** — diferente de `products`/`categories`,
+  é dado 100% interno/administrativo (não existe página pública de
+  insumo), então a policy é só `for all ... using (is_admin())`, sem a
+  policy pública de `active = true` que produto/categoria têm.
+- **Compra de insumo nunca mexe em `products`/`stock_movements`** — por
+  pedido explícito do briefing, as três funções foram reescritas para
+  remover inteiramente essa parte. Reabastecer o estoque de um produto da
+  Loja passa a ser uma edição manual e direta do campo "Estoque" na tela do
+  produto, nunca mais um efeito colateral de uma compra de material.
+- **Custo unitário sempre calculado no banco, nunca aceito pronto do
+  cliente** — `unit_price = total_paid / quantity`, calculado dentro de
+  `create_material_purchase()`/`update_material_purchase()` a partir do
+  valor total e da quantidade total enviados, com bloqueio de divisão por
+  zero/quantidade inválida (`raise exception`). Guardado em
+  `numeric(14,6)` (alargado de `numeric(10,2)`) para não perder a precisão
+  do cálculo — a tela exibe arredondado, mas o valor interno fica intacto.
+- **Histórico de preço nunca retroage**: cada item de compra grava
+  `insumo_name_snapshot`/`category_snapshot` no momento da compra — editar
+  o nome/categoria de um insumo depois não reescreve o histórico de compras
+  já feitas, mesmo raciocínio já usado em `product_name_snapshot`.
+  `getInsumoPurchaseHistory()` calcula a variação percentual comparando só
+  com a compra **ativa** anterior (uma compra cancelada não entra na
+  comparação, mas continua visível no histórico, marcada como cancelada).
+- **Compras antigas (ligadas a produto) continuam só leitura**: um item com
+  `product_id` preenchido e `insumo_id` nulo nunca é editável para virar
+  insumo — a constraint
+  `material_purchase_items_reference_check` garante que todo item tem
+  exatamente uma referência (produto OU insumo, nunca as duas, nunca
+  nenhuma), então não existe meio-termo ambíguo.
 
 ## Subprodutos / opções de compra (migration `0010_product_options.sql`)
 

@@ -36,11 +36,8 @@
   confirmação manual) e `/administracao/historico` virou um dashboard de
   vendas (indicadores, vendas concluídas por mês, proporção de pagamentos).
 - Compra de Materiais (`/administracao/compras`): registrar compra com
-  vários itens, fornecedor com busca/criação automática, criar produto
-  rápido sem sair da tela, comprovante (PDF/imagem, bucket privado),
-  estoque atualizado automaticamente (soma na compra, recalcula na edição,
-  reverte no cancelamento — bloqueando estoque negativo), histórico com
-  busca/filtros e indicadores.
+  vários itens, fornecedor com busca/criação automática, comprovante
+  (PDF/imagem, bucket privado), histórico com busca/filtros e indicadores.
 - Subprodutos/kits: opções de compra dentro de um mesmo produto (ex:
   "Kit 20 lacinhos"), com quantidade fixa e preço próprio definido
   manualmente — nunca calculado a partir do preço unitário. Cadastro no
@@ -61,6 +58,18 @@
   automaticamente se o status voltar atrás — tudo na mesma transação
   (`set_order_status()`). Pedidos 100% personalizados continuam sem
   nenhuma mudança de comportamento.
+- Insumos: a Compra de Materiais deixa de referenciar produtos e passa a
+  usar um cadastro próprio e reutilizável de insumos (matéria-prima/
+  material usado na fabricação dos personalizados — nome, categoria,
+  unidade de medida, pacote padrão). Cada compra calcula automaticamente o
+  custo unitário a partir do valor total pago e da quantidade adquirida
+  (pacote ou avulso), sem arredondar o valor internamente, e mantém um
+  histórico por insumo com a variação percentual de preço entre compras.
+  Comprar um insumo não altera mais o estoque de nenhum produto — por
+  pedido explícito, essa automação foi removida; repor o estoque de um
+  produto da Loja agora é uma edição manual na tela do produto. Compras
+  antigas (ligadas a produto) continuam no histórico exatamente como
+  estavam, só leitura.
 
 ## Pendente — depende de ação da proprietária/configuração externa
 
