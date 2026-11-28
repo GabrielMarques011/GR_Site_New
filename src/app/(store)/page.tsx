@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { AtSign, PenTool, Sparkles, Truck } from "lucide-react";
+import { AtSign, MessageCircle, PenTool, Sparkles, Truck } from "lucide-react";
 
 import { CategoryCard } from "@/components/store/category-card";
 import { HeroBackground } from "@/components/store/hero-background";
+import { HeroPhotoStack } from "@/components/store/hero-photo-stack";
 import { LocationCard } from "@/components/store/location-card";
 import { ProductCard } from "@/components/store/product-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -58,50 +59,74 @@ export default async function HomePage() {
         {christmas && <HeroChristmasDecorations />}
         {christmas && <Snowfall />}
         <div className="container-page relative flex justify-center pb-24 pt-12 sm:py-28">
-          <div className="flex max-w-2xl flex-col items-center gap-5 rounded-3xl bg-white/85 px-5 py-8 text-center shadow-xl shadow-ink-900/10 backdrop-blur-md sm:gap-6 sm:px-14 sm:py-14">
-            <span className="rounded-full bg-lilac-100 px-4 py-1 text-xs font-semibold uppercase tracking-wide text-lilac-700">
-              {christmas
-                ? "Especial de Natal · feito com carinho"
-                : "Personalizados feitos com carinho"}
-            </span>
-            <h1 className="font-display text-4xl font-bold tracking-tight text-ink-900 sm:text-6xl">
-              {settings.store_name}
-            </h1>
-            {settings.slogan && (
-              <p className="max-w-xl text-lg font-medium text-ink-700 sm:text-xl">
-                {settings.slogan}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Link
-                href="/produtos"
-                className={buttonVariants({
-                  size: "lg",
-                  className: "shadow-lg shadow-lilac-900/20",
-                })}
-              >
-                Ver produtos
-              </Link>
-              <Link
-                href="/loja"
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "secondary",
-                })}
-              >
-                Ver loja
-              </Link>
-              <Link
-                href="/contato"
-                className={buttonVariants({
-                  size: "lg",
-                  variant: "outline",
-                  className: "bg-white shadow-sm",
-                })}
-              >
-                Falar no WhatsApp
-              </Link>
+          <div className="relative flex max-w-4xl flex-col items-center gap-8 rounded-[2rem] border border-white/60 bg-white/85 px-5 py-8 text-center shadow-2xl shadow-lilac-900/15 backdrop-blur-md sm:flex-row sm:items-center sm:gap-10 sm:px-12 sm:py-12 sm:text-left lg:px-16">
+            <div className="flex flex-col items-center gap-5 sm:items-start sm:gap-6">
+              <span className="rounded-full bg-lilac-100 px-4 py-1 text-xs font-semibold uppercase tracking-wide text-lilac-700">
+                {christmas
+                  ? "Especial de Natal · feito com carinho"
+                  : "Personalizados feitos com carinho"}
+              </span>
+              <div className="relative">
+                <h1 className="bg-gradient-to-br from-ink-900 to-lilac-700 bg-clip-text pb-2 font-display text-4xl font-bold leading-[1.25] tracking-tight text-transparent sm:text-6xl">
+                  {settings.store_name}
+                </h1>
+                <svg
+                  aria-hidden
+                  viewBox="0 0 220 16"
+                  preserveAspectRatio="none"
+                  className="mt-1 h-2.5 w-full overflow-visible text-lilac-300"
+                  fill="none"
+                >
+                  <path
+                    d="M6 10c35-12 70-12 104 0s69 12 104 0"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+              {settings.slogan && (
+                <p className="max-w-xl text-lg font-medium text-ink-700 sm:text-xl">
+                  {settings.slogan}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2 sm:justify-start">
+                <Link
+                  href="/produtos"
+                  className={buttonVariants({
+                    size: "lg",
+                    className:
+                      "shadow-lg shadow-lilac-900/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-lilac-900/30",
+                  })}
+                >
+                  Ver produtos
+                </Link>
+                <Link
+                  href="/loja"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "secondary",
+                    className:
+                      "transition-all duration-200 hover:-translate-y-0.5",
+                  })}
+                >
+                  Ver loja
+                </Link>
+                <Link
+                  href="/contato"
+                  className={buttonVariants({
+                    size: "lg",
+                    variant: "ghost",
+                    className: "gap-1.5 text-lilac-700 hover:bg-lilac-100/60",
+                  })}
+                >
+                  <MessageCircle className="size-4" aria-hidden />
+                  Falar no WhatsApp
+                </Link>
+              </div>
             </div>
+
+            <HeroPhotoStack images={heroImages} />
           </div>
         </div>
       </section>
