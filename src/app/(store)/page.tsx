@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AtSign, MessageCircle, PenTool, Sparkles, Truck } from "lucide-react";
 
+import { Carousel } from "@/components/store/carousel";
 import { CategoryCard } from "@/components/store/category-card";
 import { HeroBackground } from "@/components/store/hero-background";
 import { HeroPhotoStack } from "@/components/store/hero-photo-stack";
@@ -41,16 +42,25 @@ export default async function HomePage() {
     categories,
     { homeProducts, promotional, heroImages },
     campaignShowcases,
-    { items: storeProducts },
+    { items: allStoreProducts },
   ] = await Promise.all([
     getPublicStoreSettings(),
     getActiveCategories(),
     getHomeShowcase({ homeProducts: 8, promotional: 8, heroImages: 6 }),
     getActiveCampaignsShowcase(),
-    getPublicProducts({ kind: "loja", featuredOnly: true, pageSize: 8 }),
+    getPublicProducts({ kind: "loja", pageSize: 100 }),
   ]);
 
   const christmas = isChristmasSeason();
+
+  // Mesma regra de "Produtos": prioriza os marcados como destaque, mas
+  // sempre completa com os demais ativos — assim a seção nunca some só
+  // porque ninguém marcou nenhum produto da Loja como destaque ainda.
+  const storeFeaturedFirst = allStoreProducts.filter((p) => p.featured);
+  const storeProducts = [
+    ...storeFeaturedFirst,
+    ...allStoreProducts.filter((p) => !p.featured),
+  ].slice(0, 8);
 
   return (
     <div>
@@ -160,11 +170,11 @@ export default async function HomePage() {
                 Ver todos
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {products.map((product) => (
+            <Carousel
+              items={products.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
-            </div>
+            />
           </div>
         </section>
       ))}
@@ -182,11 +192,11 @@ export default async function HomePage() {
               Ver todos
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {homeProducts.map((product) => (
+          <Carousel
+            items={homeProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
-          </div>
+          />
         </section>
       )}
 
@@ -209,15 +219,15 @@ export default async function HomePage() {
                 Ver todos
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {storeProducts.map((product) => (
+            <Carousel
+              items={storeProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   basePath="/loja"
                 />
               ))}
-            </div>
+            />
           </div>
         </section>
       )}
@@ -235,11 +245,11 @@ export default async function HomePage() {
               Ver todas
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {categories.slice(0, 8).map((category) => (
+          <Carousel
+            items={categories.slice(0, 8).map((category) => (
               <CategoryCard key={category.id} category={category} />
             ))}
-          </div>
+          />
         </section>
       )}
 
